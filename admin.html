@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin ng bunutan</title>
+<style>
+  body { margin: 0 auto; max-width: 420px; padding: 24px 16px; background: #fff6e3; color: #3b1c0d; font: 16px/1.5 system-ui, sans-serif; }
+  h1 { color: #a8162f; }
+  input, button { box-sizing: border-box; width: 100%; font: inherit; padding: 12px; margin-top: 10px; border-radius: 10px; border: 2px solid #9c5a2b; }
+  button { background: #a8162f; border-color: #a8162f; color: #fff; font-weight: 700; }
+  li { padding: 8px 0; border-bottom: 1px solid #9c5a2b55; }
+</style>
+</head>
+<body>
+<h1>Admin ng bunutan</h1>
+<input id="link" placeholder="I-paste ang link ng bunutan" aria-label="Link ng bunutan">
+<button id="check">Tingnan / i-refresh</button>
+<p id="msg" role="status"></p>
+<ul id="list"></ul>
+<script>
+const SUPABASE_URL = "https://lphwnhwjuknhhpqosbtj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Nbdgnf7NFjVSwj0X5eRerQ_lFEiXvTT";
+const $ = id => document.getElementById(id);
+
+$("check").onclick = async () => {
+  $("list").replaceChildren();
+  const text = $("link").value.trim();
+  const code = (text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i) || [])[0];
+  if (!code) return $("msg").textContent = "I-paste ang buong link na may ?x= sa dulo.";
+  $("msg").textContent = "Tinitingnan…";
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/status`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_ex: code })
+    });
+    if (!res.ok) throw new Error(res.status);
+    const rows = await res.json();
+    if (!rows.length) return $("msg").textContent = "Walang bunutan sa link na ito.";
+    $("msg").textContent = `${rows.filter(r => r.opened).length} sa ${rows.length} ang nakabunot na.`;
+    $("list").replaceChildren(...rows.map(r => {
+      const li = document.createElement("li");
+      li.textContent = `${r.name}: ${r.opened ? "✅ nakabunot na" : r.taken ? "⏳ pumasok, hindi pa binubuksan" : "❌ hindi pa pumapasok"}`;
+      return li;
+    }));
+  } catch {
+    $("msg").textContent = "Hindi ma-load. Na-run mo na ba ang bagong SQL?";
+  }
+};
+</script>
+</body>
+</html>
