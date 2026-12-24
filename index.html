@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bunutan ng magpipinsan</title>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 170px 16px 120px; color: #3b1c0d; font: 500 16px/1.5 Comfortaa, system-ui, sans-serif; background: #24130a; }
+  main { position: relative; z-index: 1; width: 100%; max-width: 390px; text-align: center; padding: 24px 20px; background: #fff6e3e6; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 6px solid #9c5a2b; border-radius: 18px; box-shadow: 0 0 0 3px #f2cf63, 0 18px 40px #0009; }
+  h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 14px; color: #a8162f; }
+  input, textarea, button { width: 100%; font: inherit; padding: 12px; margin-top: 10px; border-radius: 12px; border: 2px solid #9c5a2b; background: #fff; color: inherit; }
+  button { background: #a8162f; border-color: #a8162f; color: #fff; font-weight: 700; cursor: pointer; }
+  button:disabled { background: #d9cdb8; border-color: #d9cdb8; color: #7d6e58; }
+  .addrow { display: flex; gap: 8px; }
+  .addrow button { width: auto; background: #1f6f50; border-color: #1f6f50; }
+  #chips { list-style: none; padding: 0; margin: 10px 0 0; counter-reset: n; text-align: left; }
+  #chips li { counter-increment: n; display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 6px 8px; border-radius: 12px; background: #fde7b0; border-left: 8px solid #a8162f; font-weight: 700; overflow-wrap: anywhere; }
+  #chips li:nth-child(even) { background: #d8efd9; border-color: #1f6f50; }
+  #chips li::before { content: counter(n); flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #fff; }
+  #chips button { width: 34px; flex: none; margin: 0 0 0 auto; padding: 2px; }
+  #names { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  #papers { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 14px 0; }
+  .paper { width: 62px; height: 60px; margin: 0; padding: 0; border: 0; border-radius: 0; rotate: var(--r); filter: drop-shadow(0 4px 2px #0006);
+           clip-path: polygon(20% 4%, 48% 12%, 74% 0, 96% 24%, 88% 46%, 100% 72%, 76% 96%, 52% 88%, 24% 100%, 3% 76%, 12% 52%, 0 26%);
+           background: conic-gradient(from 20deg, #fff, #d5dbe3, #fff, #c3ccd6, #f6f7f9, #cdd4de, #fff); }
+  .paper:disabled { opacity: .3; }
+  .paper.picked { opacity: 1; background: conic-gradient(from 20deg, #fff7d1, #f2cf63, #fff7d1, #e9bd3f, #fff7d1); }
+  #gift { width: 170px; height: 140px; margin: 34px auto 14px; display: block; position: relative; background: linear-gradient(90deg, transparent 43%, #f2cf63 43% 57%, transparent 57%), linear-gradient(#e0455c, #a8162f); }
+  #gift::before { content: ""; position: absolute; left: 50%; top: -28px; width: 70px; height: 28px; translate: -50% 0; border: 8px solid #f2cf63; border-radius: 50%; }
+  #gift span { display: block; margin-top: 56px; font-size: .8rem; text-shadow: 0 1px 3px #000; }
+  #target { font-size: 2.3rem; font-weight: 700; color: #a8162f; margin: 10px 0; padding: 24px 12px; background: #fde7b0; border: 3px dashed #a8162f; border-radius: 14px; overflow-wrap: anywhere; }
+  .box { background: #fff; border-radius: 12px; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .info { color: #1f6f50; font-weight: 700; margin: 0 0 8px; }
+  [hidden] { display: none !important; }
+  #msg, #err { color: #a8162f; min-height: 1.5em; margin: 10px 0 0; }
+  #bahay { position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="bahay" aria-hidden="true"></canvas>
+
+<main>
+  <section id="make" hidden>
+    <h1>Gumawa ng bunutan</h1>
+    <div class="addrow"><input id="one" maxlength="30" placeholder="Pangalan ng pinsan" aria-label="Pangalan"><button id="add">Idagdag</button></div>
+    <ol id="chips"></ol>
+    <p id="count">Wala pang pangalan.</p>
+    <textarea id="list" hidden></textarea>
+    <input id="budget" inputmode="numeric" maxlength="7" placeholder="Budget (₱)" aria-label="Budget">
+    <input id="date" type="date" aria-label="Petsa ng exchange">
+    <button id="create">Gumawa ng link</button>
+    <button id="copy" hidden>Kopyahin ang link para sa GC</button>
+    <p id="err" role="alert"></p>
+  </section>
+  <section id="start" hidden>
+    <h1 id="greet">Bunutan ng magpipinsan</h1>
+    <p class="info"></p>
+    <div id="names"></div>
+    <p id="hint" hidden>Pumili ng papel, tapos i-tap ito nang 7 beses.</p>
+    <p id="left"></p>
+    <div id="papers"></div>
+    <button id="shuffle" hidden>Haluin</button>
+    <p id="msg" role="alert"></p>
+  </section>
+  <section id="result" hidden>
+    <h1 id="hello"></h1>
+    <p class="info"></p>
+    <button id="gift" aria-label="Buksan ang regalo"><span>I-tap para buksan</span></button>
+    <div id="secret">
+      <p>Ang reregaluhan mo ay si</p>
+      <div id="target"></div>
+      <p>Wishlist niya:</p>
+      <p id="towish" class="box"></p>
+      <a id="tolink" target="_blank" rel="noopener noreferrer" hidden>Buksan ang link niya</a>
+      <p>Sikreto lang natin ’to.</p>
+      <button id="hide">Itago</button>
+    </div>
+  </section>
+  <section id="wishbox" hidden>
+    <p>Ang wishlist mo</p>
+    <textarea id="wish" rows="3" maxlength="500" placeholder="Hal. medyas, tumbler, libro" aria-label="Wishlist mo"></textarea>
+    <input id="mylink" type="url" maxlength="500" placeholder="Link sa Shopee o Lazada (optional)" aria-label="Link">
+    <button id="save">I-save ang wishlist</button>
+    <p id="saved" role="status"></p>
+  </section>
+</main>
+<script>
+// PALITAN ang dalawang ito (galing sa Supabase project mo)
+const SUPABASE_URL = "https://lphwnhwjuknhhpqosbtj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Nbdgnf7NFjVSwj0X5eRerQ_lFEiXvTT"; // huwag ang secret key
+
+const $ = id => document.getElementById(id);
+const ex = new URLSearchParams(location.search).get("x"); // code ng bunutan
+
+async function rpc(fn, body = {}) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  const text = await res.text(); // walang laman ang sagot ng set_info
+  return text ? JSON.parse(text) : null;
+}
+
+function cover(hidden) {
+  $("gift").hidden = !hidden;
+  $("secret").hidden = hidden;
+}
+$("gift").onclick = () => cover(false);
+$("hide").onclick = () => cover(true);
+
+function show(me, to, covered) {
+  cover(Boolean(covered));
+  $("hello").textContent = `Hi, ${me}!`;
+  $("target").textContent = to;
+  $("start").hidden = true;
+  $("result").hidden = false;
+}
+
+function deviceId() {
+  let id = localStorage.getItem("device");
+  if (!id || id.length < 20) {
+    id = crypto.randomUUID();
+    localStorage.setItem("device", id);
+  }
+  return id;
+}
+
+const play = (more = {}) => rpc("play", { p_ex: ex, p_device: deviceId(), ...more });
+
+let picked = null, taps = 0;
+
+function makePapers(count) {
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement("button");
+    p.className = "paper";
+    p.setAttribute("aria-label", `Papel ${i + 1}`);
+    p.style.setProperty("--r", `${Math.random() * 30 - 15}deg`);
+    p.onclick = () => tap(p);
+    $("papers").append(p);
+  }
+}
+
+async function tap(p) {
+  if (!picked) {
+    picked = p;
+    p.classList.add("picked");
+    $("shuffle").hidden = true;
+    document.querySelectorAll(".paper").forEach(x => x.disabled = x !== p);
+  }
+  if (taps >= 7) return;
+  taps++;
+  p.animate({ translate: ["0", "-5px", "5px", "0"], scale: 1 + taps * .06 }, { duration: 180, fill: "forwards" });
+  $("hint").textContent = `${7 - taps} tap na lang`;
+  if (taps < 7) return;
+  $("hint").textContent = "Binubuksan…";
+  $("msg").textContent = "";
+  try {
+    const out = await play({ p_open: true });
+    { show(out.me, out.to); showWish(out); }
+  } catch {
+    taps = 6;
+    $("hint").textContent = "I-tap ulit";
+    $("msg").textContent = "Hindi maka-connect.";
+  }
+}
+
+$("shuffle").onclick = () => {
+  [...$("papers").children].sort(() => Math.random() - .5).forEach(p => {
+    p.style.setProperty("--r", `${Math.random() * 30 - 15}deg`);
+    $("papers").append(p);
+  });
+};
+
+function showWish(out) {
+  document.querySelectorAll(".info").forEach(p => p.textContent = out.info || "");
+  if (!$("mylink").value) $("mylink").value = out.link || "";
+  const safe = /^https:\/\//i.test(out.to_link || "");
+  $("tolink").hidden = !safe;
+  if (safe) $("tolink").href = out.to_link;
+  $("wishbox").hidden = false;
+  if (!$("wish").value) $("wish").value = out.wish || "";
+  $("towish").textContent = out.to_wish || "Wala pa siyang nailagay. Bumalik ka mamaya.";
+}
+
+$("save").onclick = async () => {
+  $("save").disabled = true;
+  try {
+    const link = $("mylink").value.trim();
+    if (link && !/^https:\/\//i.test(link)) {
+      $("save").disabled = false;
+      return $("saved").textContent = "Dapat nagsisimula sa https:// ang link.";
+    }
+    await play({ p_wish: $("wish").value.trim(), p_link: link });
+    $("saved").textContent = "Na-save na.";
+  } catch {
+    $("saved").textContent = "Hindi na-save. Subukan ulit.";
+  }
+  $("save").disabled = false;
+};
+
+function render(out) {
+  if (!out.names) return $("msg").textContent = "Hindi valid ang link.";
+  if (out.me) showWish(out);
+  if (out.to) return show(out.me, out.to, true);
+  document.querySelectorAll(".info").forEach(p => p.textContent = out.info || "");
+  $("names").replaceChildren();
+  if (out.me) {
+    $("greet").textContent = `Pumili ka, ${out.me}!`;
+    $("left").textContent = `${out.left} papel na lang`;
+    $("hint").hidden = $("shuffle").hidden = false;
+    makePapers(out.left);
+    return;
+  }
+  $("greet").textContent = "Sino ka?";
+  out.names.forEach(({ name, taken }) => {
+    const b = document.createElement("button");
+    b.textContent = taken ? `${name} (nakapili na)` : name;
+    b.disabled = taken;
+    b.onclick = async () => {
+      if (!confirm(`Ikaw ba talaga si ${name}?`)) return;
+      $("msg").textContent = "";
+      try {
+        const next = await play({ p_name: name });
+        render(next);
+        if (!next.me) $("msg").textContent = "May nakapili na niyan.";
+      } catch {
+        $("msg").textContent = "Hindi maka-connect. Subukan ulit.";
+      }
+    };
+    $("names").append(b);
+  });
+}
+
+const people = [];
+function drawPeople() {
+  $("list").value = people.join("\n");
+  $("count").textContent = people.length ? `${people.length} kasali` : "Wala pang pangalan.";
+  $("chips").replaceChildren(...people.map((name, i) => {
+    const li = document.createElement("li"), x = document.createElement("button");
+    li.textContent = name;
+    x.textContent = "✕";
+    x.setAttribute("aria-label", `Tanggalin si ${name}`);
+    x.onclick = () => { people.splice(i, 1); drawPeople(); };
+    li.append(x);
+    return li;
+  }));
+}
+$("add").onclick = () => {
+  const name = $("one").value.trim();
+  $("err").textContent = "";
+  if (!name) return;
+  if (people.some(p => p.toLowerCase() === name.toLowerCase())) return $("err").textContent = `Nasa listahan na si ${name}.`;
+  people.push(name);
+  $("one").value = "";
+  $("one").focus();
+  drawPeople();
+};
+$("one").onkeydown = e => { if (e.key === "Enter") $("add").click(); };
+
+$("create").onclick = async () => {
+  const list = [...new Set($("list").value.split("\n").map(n => n.trim()).filter(Boolean))];
+  if (list.length < 3) return $("err").textContent = "Maglagay ng kahit 3 magkakaibang pangalan.";
+  $("create").disabled = true;
+  $("err").textContent = "";
+  try {
+    const code = await rpc("create_exchange", { p_names: list });
+    const info = [$("budget").value && `Budget: ₱${$("budget").value}`, $("date").value && `Exchange: ${$("date").value}`].filter(Boolean).join(" · ");
+    if (info) await rpc("set_info", { p_ex: code, p_info: info });
+    const url = `${location.origin}${location.pathname}?x=${code}`;
+    $("copy").hidden = false;
+    $("copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        $("copy").textContent = "Nakopya na";
+      } catch { prompt("Kopyahin ito", url); }
+    };
+  } catch {
+    $("err").textContent = "Hindi nagawa. Na-run mo na ba ang bagong setup.sql?";
+    $("create").disabled = false;
+  }
+};
+
+if (!ex) $("make").hidden = false;
+else {
+  $("start").hidden = false;
+  play().then(render)
+    .catch(e => $("msg").textContent = "Hindi ma-load: " + e.message);
+}
+</script>
+<script>
+(() => {
+  const cv = document.getElementById("bahay"), c = cv.getContext("2d"), wall = document.createElement("canvas");
+  let W, H;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  function glow(g, x, y, r, color) {
+    const q = g.createRadialGradient(x, y, 0, x, y, r);
+    q.addColorStop(0, color); q.addColorStop(1, "transparent");
+    g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function box(g, x, y, w, h, top, bottom) {
+    const q = g.createLinearGradient(x, y, x, y + h);
+    q.addColorStop(0, top); q.addColorStop(1, bottom);
+    g.fillStyle = q; g.fillRect(x, y, w, h);
+  }
+  // Hindi gumagalaw na bahagi: kahoy at capiz (isang beses lang iginuguhit)
+  function build() {
+    W = cv.width = wall.width = innerWidth; H = cv.height = wall.height = innerHeight;
+    const g = wall.getContext("2d");
+    for (let x = 0; x < W; x += 54) {
+      box(g, x, 0, 54, H, `hsl(22 55% ${rand(17, 23)}%)`, "#1d0e06");
+      g.strokeStyle = "#0004";
+      for (let i = 0; i < 7; i++) {
+        const gx = x + rand(4, 50);
+        g.beginPath(); g.moveTo(gx, 0); g.bezierCurveTo(gx + rand(-9, 9), H / 3, gx + rand(-9, 9), H * .7, gx, H); g.stroke();
+      }
+      g.fillStyle = "#0009"; g.fillRect(x, 0, 3, H);
+    }
+    const ww = Math.max(140, Math.min(340, W * .26)), wh = H * .56, p = ww / 7;
+    for (const x of [W < 700 ? -ww * .6 : W * .04, W < 700 ? W - ww * .4 : W * .96 - ww]) {
+      const y = H * .24;
+      glow(g, x + ww / 2, y + wh / 2, ww * 1.2, "#ffb34755");
+      box(g, x - 12, y - 12, ww + 24, wh + 24, "#7a4320", "#3b1d0c");
+      for (let i = 0; i < 7; i++) for (let j = 0; j * p < wh - p / 2; j++) {
+        box(g, x + i * p + 2, y + j * p + 2, p - 4, p - 4, `hsl(${rand(36, 46)} 85% ${rand(72, 88)}%)`, `hsl(30 75% ${rand(45, 62)}%)`);
+      }
+      box(g, x + ww / 2 - 6, y, 12, wh, "#6b3a1c", "#3b1d0c");
+    }
+    decorate(g);
+  }
+  function parol(x, y, r, hue, t) {
+    c.save(); c.translate(x, -10); c.rotate(Math.sin(t * 1.1 + x) * .06); c.translate(0, y);
+    c.strokeStyle = "#8a6a40"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -y); c.lineTo(0, -r * 1.25); c.stroke();
+    const light = .8 + Math.sin(t * 2.5 + hue) * .2;
+    c.globalCompositeOperation = "lighter"; glow(c, 0, 0, r * 3.4, `hsl(${hue} 100% 55% / ${.3 * light})`); c.globalCompositeOperation = "source-over";
+    for (let i = 0; i < 70; i++) { // buntot na papel
+      const side = i % 2 ? 1 : -1, k = (i >> 1) - 17, sx = side * r * .75 + k * .5, sway = Math.sin(t * 2 + i * .4) * 4;
+      c.strokeStyle = `hsl(${hue + k} 75% ${40 + (i % 7) * 6}% / .85)`; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(side * r * .72, r * .85); c.quadraticCurveTo(sx, r * 1.5, sx + k * .8 + sway, r * 2.1 + (i % 5) * 4); c.stroke();
+    }
+    c.shadowColor = "#0008"; c.shadowBlur = 14;
+    c.strokeStyle = "#d9ab5b"; c.lineWidth = r * .09; c.beginPath(); c.arc(0, 0, r * 1.18, 0, 7); c.stroke(); c.shadowBlur = 0;
+    const pt = (i, d) => { const a = i * Math.PI / 5 - Math.PI / 2; return [Math.cos(a) * d, Math.sin(a) * d]; };
+    for (let i = 0; i < 10; i++) { // dalawang panig bawat dulo para may lalim
+      const q = c.createRadialGradient(0, 0, 0, 0, 0, r * 1.15);
+      q.addColorStop(0, "#fffdf0"); q.addColorStop(.4, `hsl(${hue + 8} 100% ${(i % 2 ? 62 : 76) * light}%)`); q.addColorStop(1, `hsl(${hue} 90% ${i % 2 ? 28 : 42}%)`);
+      c.fillStyle = q; c.beginPath(); c.moveTo(0, 0);
+      c.lineTo(...pt(i, i % 2 ? r * .48 : r * 1.14)); c.lineTo(...pt(i + 1, i % 2 ? r * 1.14 : r * .48)); c.closePath(); c.fill();
+      c.strokeStyle = "#ffe6ad99"; c.lineWidth = 1; c.stroke();
+    }
+    for (const d of [.3, .52]) { c.beginPath(); c.arc(0, 0, r * d, 0, 7); c.strokeStyle = "#fff6d099"; c.stroke(); }
+    c.globalCompositeOperation = "lighter"; glow(c, 0, 0, r * .9, `rgb(255 225 150 / ${.7 * light})`);
+    for (let i = 0; i < 10; i++) glow(c, ...pt(i + .5, r * 1.18), 7, "#ffe9b0");
+    c.restore(); c.lineWidth = 1;
+  }
+  const bulbs = [];
+  // Noche Buena: nakakalat sa mesa, may lalim at texture
+  function feast(g) {
+    const TAU = Math.PI * 2;
+    const oval = (x, y, rx, ry, color) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); };
+    // bilog na may liwanag mula sa kaliwang itaas
+    const ball = (x, y, rx, ry, light, mid, dark) => {
+      const q = g.createRadialGradient(x - rx * .35, y - ry * .5, 1, x, y, Math.max(rx, ry) * 1.15);
+      q.addColorStop(0, light); q.addColorStop(.5, mid); q.addColorStop(1, dark);
+      oval(x, y, rx, ry, q);
+    };
+    const speckle = (x, y, rx, ry, n, colors, r) => {
+      for (let i = 0; i < n; i++) {
+        const a = rand(0, TAU), d = Math.sqrt(Math.random());
+        oval(x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d, rand(.5, r), rand(.5, r * .7), colors[i % colors.length]);
+      }
+    };
+    const stroke = (color, width, x1, y1, cx, cy, x2, y2) => {
+      g.strokeStyle = color; g.lineWidth = width; g.lineCap = "round";
+      g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(cx, cy, x2, y2); g.stroke();
+    };
+    const gloss = (x, y, rx, ry) => ball(x, y, rx, ry, "#ffffffbb", "#ffffff33", "#ffffff00");
+    const plate = () => { ball(0, 4, 64, 25, "#e8e2d8", "#c9c0b2", "#8f8678"); ball(0, 1, 61, 23, "#ffffff", "#f1ece2", "#cfc6b6"); oval(0, 2, 46, 16, "#00000012"); };
+
+    // mesa na may pulang mantel
+    const top = H - 135;
+    box(g, 0, top, W, 135, "#7d1424", "#3d0710");
+    box(g, 0, top, W, 5, "#f2cf63", "#9c7a25");
+    speckle(W / 2, H - 65, W * .7, 65, W, ["#ffffff0d", "#00000022"], 2);
+
+    const hamon = () => {
+      plate();
+      ball(0, -14, 42, 27, "#e0784a", "#a33c1c", "#4f1608");
+      g.save(); g.beginPath(); g.ellipse(0, -14, 42, 27, 0, 0, TAU); g.clip();
+      for (let k = -60; k < 60; k += 13) { stroke("#3d100555", 1.5, k, -44, k + 14, -18, k + 30, 12); stroke("#3d100555", 1.5, k + 30, -44, k + 14, -18, k, 12); }
+      g.restore();
+      for (const x of [-36, -22]) { ball(x, 6, 16, 8, "#f6a48c", "#d9695a", "#96342c"); stroke("#f7ddc8", 2, x - 10, 5, x, 0, x + 10, 7); }
+      gloss(-13, -27, 13, 7);
+    };
+    const queso = () => {
+      plate();
+      ball(0, -20, 30, 29, "#ff7d66", "#c2141f", "#4d0309");
+      speckle(0, -20, 27, 26, 90, ["#00000018", "#ffffff14"], 1.6);
+      stroke("#d9ab3f", 7, -29, -18, 0, -5, 29, -18); stroke("#fff0b0", 1.5, -28, -20, 0, -8, 28, -20);
+      gloss(-11, -34, 9, 6);
+    };
+    const pancit = () => {
+      plate();
+      ball(0, -6, 48, 21, "#e8b45a", "#b9802c", "#704411");
+      for (let k = 0; k < 190; k++) {
+        const x = rand(-42, 34), y = rand(-20, 6) * (1 - Math.abs(x) / 90);
+        stroke(["#f3cd7a", "#d89c3c", "#a96c1e"][k % 3], 1.3, x, y, x + rand(-12, 16), y + rand(-13, 9), x + rand(4, 18), y + rand(-4, 5));
+      }
+      for (let k = 0; k < 22; k++) ball(rand(-32, 32), rand(-17, 3), 4, 2.5, ["#ffb066", "#8fd46a", "#f7e2b8"][k % 3], ["#e8661a", "#3b8a32", "#c99a63"][k % 3], "#3a2408");
+      ball(27, -12, 9, 6, "#fff59a", "#a9c72c", "#4f640c"); stroke("#f4f7c0", 1, 20, -12, 27, -14, 34, -12);
+    };
+    const puto = () => {
+      ball(0, 2, 62, 24, "#5fa044", "#2f6b2a", "#143512");
+      for (let k = -3; k <= 3; k++) stroke("#a5cf7a44", 1, k * 15, -17, k * 16, 2, k * 15, 22);
+      for (const [x, y] of [[-26, -5], [-3, -10], [20, -4], [-8, 8]]) {
+        g.save(); g.translate(x, y); g.rotate(rand(-.5, .1));
+        ball(0, 0, 21, 8.5, "#a46bc0", "#5e2379", "#260a35"); speckle(0, 0, 18, 6, 45, ["#d9b3e6", "#31093f"], 1.3);
+        speckle(2, -4, 11, 4, 40, ["#ffffff", "#efe6d8"], 1.8);
+        g.restore();
+      }
+      speckle(33, 8, 13, 7, 70, ["#d9a24a", "#a9691c", "#f0c878"], 2);
+    };
+    const flan = () => {
+      plate();
+      oval(0, 1, 45, 17, "#9a500ccc");
+      box(g, -38, -14, 76, 14, "#f6c455", "#c98620"); ball(0, 0, 38, 13, "#f3bd4c", "#cf8c24", "#94570f");
+      ball(0, -14, 38, 13, "#e8a02c", "#a9580d", "#5e2b05");
+      gloss(-14, -18, 15, 5); gloss(17, -11, 6, 2);
+    };
+    const lumpia = () => {
+      plate();
+      [[-24, 5, -.35], [-4, 7, -.2], [-14, -3, -.45], [8, 1, -.3], [-2, -9, -.15]].forEach(([x, y, a]) => {
+        g.save(); g.translate(x, y); g.rotate(a);
+        ball(0, 0, 27, 7.5, "#f7c56a", "#c57b22", "#6d3a08");
+        speckle(0, 0, 23, 5, 35, ["#8a4a0c88", "#ffe0a0aa"], 1.6);
+        oval(26, 0, 3, 6, "#8a5a24");
+        g.restore();
+      });
+      ball(36, -4, 15, 9, "#ffffff", "#e6ded0", "#9d9382"); ball(36, -5, 11, 6, "#f0603a", "#a8200f", "#560b04");
+    };
+    const tsokolate = () => {
+      oval(0, 2, 34, 11, "#f1ece2");
+      stroke("#e9e1d2", 7, 17, -30, 40, -24, 16, -9);
+      const q = g.createLinearGradient(-21, 0, 21, 0);
+      q.addColorStop(0, "#bfb4a2"); q.addColorStop(.3, "#fffaf0"); q.addColorStop(1, "#a89c88");
+      g.fillStyle = q; g.fillRect(-21, -38, 42, 37); oval(0, -1, 21, 7, q);
+      oval(0, -38, 21, 8, "#fffaf0"); ball(0, -37, 17, 6, "#9a5a32", "#4a2210", "#2a1006");
+      speckle(-3, -37, 9, 3, 16, ["#c9936a"], 1.6);
+      for (const x of [-7, 8]) stroke("#ffffff44", 3, x, -46, x + 13, -62, x - 2, -82);
+    };
+    const gulaman = () => {
+      const q = g.createLinearGradient(-16, 0, 16, 0);
+      q.addColorStop(0, "#8a4a0ccc"); q.addColorStop(.35, "#e3a03ccc"); q.addColorStop(1, "#7a3c08dd");
+      g.fillStyle = q; g.beginPath(); g.moveTo(-17, -54); g.lineTo(17, -54); g.lineTo(13, 0); g.lineTo(-13, 0); g.fill();
+      oval(0, 0, 13, 4, "#7a3c08");
+      for (let k = 0; k < 16; k++) ball(rand(-9, 9), rand(-18, -3), 3.4, 3.4, "#8a5a38", "#35160a", "#140602");
+      for (let k = 0; k < 4; k++) { g.fillStyle = "#ffffff38"; g.fillRect(rand(-11, 3), rand(-48, -32), 8, 8); }
+      oval(0, -54, 17, 5, "#f0bd6acc");
+      stroke("#e23d4f", 4, 1, -20, 6, -50, 15, -78);
+      stroke("#ffffff99", 2.5, -12, -48, -11, -26, -9, -7);
+      stroke("#ffffffcc", 1.2, -16, -54, 0, -48, 16, -54);
+    };
+
+    // [pagkain, pwesto pahalang, taas mula sa ibaba, laki]; likod muna bago harap
+    const size = Math.min(1.1, Math.max(.6, W / 1100));
+    [
+      [hamon, .09, 88, .95], [pancit, .34, 92, .9], [flan, .62, 86, .9], [tsokolate, .84, 82, .95],
+      [queso, .18, 34, 1.1], [puto, .41, 30, 1.1], [lumpia, .66, 34, 1.15], [gulaman, .89, 30, 1.15], [gulaman, .94, 42, 1.05]
+    ].forEach(([draw, x, y, s]) => {
+      g.save(); g.translate(W * x, H - y); g.scale(s * size, s * size);
+      ball(8, 9, 68, 22, "#000000aa", "#00000055", "#00000000"); // anino
+      draw(); g.restore();
+    });
+  }
+  // Christmas tree at dilim sa gilid
+  function decorate(g) {
+    bulbs.length = 0;
+    const s = Math.min(1, W / 900), tx = W - 110 * s - 10, base = H - 60;
+    for (let i = 0; i < 2600; i++) {
+      const u = Math.random(), x = tx + rand(-1, 1) * u * 130 * s, y = base - 360 * s + u * 340 * s + rand(-8, 8);
+      g.strokeStyle = `hsl(${rand(110, 145)} ${rand(35, 60)}% ${rand(9, 27)}%)`; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(-11, 11), y + rand(2, 13)); g.stroke();
+      if (i % 40 === 0) bulbs.push([x, y, [45, 0, 205, 45][bulbs.length % 4]]);
+    }
+    bulbs.push([tx, base - 368 * s, 48]);
+    feast(g);
+    for (let i = 0; i < W * H / 260; i++) { g.fillStyle = Math.random() < .5 ? "#ffffff0a" : "#00000018"; g.fillRect(rand(0, W), rand(0, H), 1.5, 1.5); }
+    const v = g.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, Math.max(W, H) * .72);
+    v.addColorStop(0, "transparent"); v.addColorStop(1, "#000b"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  }
+  function frame(ms) {
+    const t = ms / 1000;
+    c.drawImage(wall, 0, 0);
+    const r = Math.max(30, Math.min(62, W * .05));
+    [[.1, 125, 2], [.3, 105, 140], [.7, 105, 40], [.9, 125, 215]].forEach(([x, y, hue]) => parol(W * x, y, r, hue, t));
+    for (let x = 0, i = 0; x <= W; x += 26, i++) { // garland at ilaw
+      const y = 14 + Math.abs(Math.sin(x / 150)) * 24;
+      c.strokeStyle = "#1f5c2e"; c.lineWidth = 2;
+      for (let k = -3; k <= 3; k++) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + k * 7, y + 20 - Math.abs(k) * 3); c.stroke(); }
+      const on = (Math.sin(t * 3 + i * 1.7) + 1) / 2, hue = [45, 0, 130, 210][i % 4];
+      glow(c, x, y + 8, 8 + on * 14, `hsl(${hue} 100% 65% / ${.3 + on * .6})`);
+      c.fillStyle = "#fff8d8"; c.beginPath(); c.arc(x, y + 8, 2.5, 0, 7); c.fill();
+    }
+    c.globalCompositeOperation = "lighter";
+    bulbs.forEach(([x, y, hue], i) => {
+      const on = (Math.sin(t * 2.4 + i * 2.3) + 1) / 2;
+      glow(c, x, y, 7 + on * 9, `hsl(${hue} 100% 60% / ${.35 + on * .65})`); glow(c, x, y, 3, "#fff");
+    });
+    for (let i = 0; i < 18; i++) { // malabong ilaw na lumulutang
+      const x = (i * 197 + t * (4 + i % 5)) % W, y = (i * 131) % H + Math.sin(t * .5 + i) * 18;
+      glow(c, x, y, 10 + (i % 6) * 6, "#ffc46b22");
+    }
+    c.globalCompositeOperation = "source-over";
+    for (const [i, x] of [W * .25, W * .5, W * .75].entries()) { // kandila sa likod ng pagkain
+      const f = Math.sin(t * 11 + i * 4) * 2 + Math.sin(t * 7 + i) * 2;
+      glow(c, x, H - 140, 55 + f * 2, "#ffa83377");
+      box(c, x - 8, H - 126, 16, 68, "#fff1d0", "#c9a877");
+      c.fillStyle = "#ffd25a"; c.beginPath(); c.moveTo(x - 5, H - 131); c.quadraticCurveTo(x + f, H - 163, x + 5, H - 131); c.quadraticCurveTo(x, H - 124, x - 5, H - 131); c.fill();
+    }
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) requestAnimationFrame(frame);
+  }
+  addEventListener("resize", () => { build(); if (matchMedia("(prefers-reduced-motion: reduce)").matches) frame(0); });
+  build(); frame(0);
+})();
+</script>
+</body>
+</html>
