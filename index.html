@@ -37,6 +37,10 @@
   [hidden] { display: none !important; }
   #msg, #err { color: #a8162f; min-height: 1.5em; margin: 10px 0 0; }
   #bahay { position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; pointer-events: none; }
+  .plain { background: transparent; color: #a8162f; }
+  #rows { list-style: none; padding: 0; text-align: left; }
+  #rows li { margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: #fde7b0; font-weight: 700; overflow-wrap: anywhere; }
+  #rows li.done { background: #d8efd9; }
 </style>
 </head>
 <body>
@@ -86,6 +90,16 @@
     <button id="save">I-save ang wishlist</button>
     <p id="saved" role="status"></p>
   </section>
+  <section id="admin" hidden>
+    <h1>Admin</h1>
+    <input id="pass" type="password" placeholder="Passcode" aria-label="Passcode">
+    <button id="look">Tingnan / i-refresh</button>
+    <p id="total" role="status"></p>
+    <ul id="rows"></ul>
+    <button id="gc">Kopyahin ang link para sa GC</button>
+    <button id="back" class="plain">← Bumalik</button>
+  </section>
+  <button id="openadmin" class="plain">Admin</button>
 </main>
 <script>
 // PALITAN ang dalawang ito (galing sa Supabase project mo)
@@ -269,6 +283,7 @@ $("create").onclick = async () => {
   $("err").textContent = "";
   try {
     const code = await rpc("create_exchange", { p_names: list });
+    localStorage.setItem("lastEx", code);
     const info = [$("budget").value && `Budget: ₱${$("budget").value}`, $("date").value && `Exchange: ${$("date").value}`].filter(Boolean).join(" · ");
     if (info) await rpc("set_info", { p_ex: code, p_info: info });
     const url = `${location.origin}${location.pathname}?x=${code}`;
@@ -284,6 +299,41 @@ $("create").onclick = async () => {
     $("create").disabled = false;
   }
 };
+
+const adminCode = () => ex || localStorage.getItem("lastEx");
+$("openadmin").onclick = () => {
+  document.querySelectorAll("main > section").forEach(x => x.hidden = x.id !== "admin");
+  $("openadmin").hidden = true;
+  $("gc").hidden = !adminCode();
+  if (!adminCode()) $("total").textContent = "Buksan muna ang link ng bunutan, tapos pindutin ang Admin.";
+};
+$("back").onclick = () => location.reload();
+$("gc").onclick = async () => {
+  const url = `${location.origin}${location.pathname}?x=${adminCode()}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    $("gc").textContent = "Nakopya na";
+  } catch { prompt("Kopyahin ito", url); }
+};
+$("look").onclick = async () => {
+  if (!adminCode()) return;
+  $("rows").replaceChildren();
+  $("total").textContent = "Tinitingnan…";
+  try {
+    const rows = await rpc("status", { p_ex: adminCode(), p_pass: $("pass").value });
+    if (!rows) return $("total").textContent = "Mali ang passcode.";
+    $("total").textContent = `${rows.filter(r => r.opened).length} sa ${rows.length} ang nakabunot na.`;
+    $("rows").replaceChildren(...rows.map(r => {
+      const li = document.createElement("li");
+      li.textContent = `${r.opened ? "✅" : r.taken ? "⏳" : "❌"} ${r.name}`;
+      li.className = r.opened ? "done" : "";
+      return li;
+    }));
+  } catch {
+    $("total").textContent = "Hindi ma-load. Na-run mo na ba ang bagong SQL?";
+  }
+};
+$("pass").onkeydown = e => { if (e.key === "Enter") $("look").click(); };
 
 if (!ex) $("make").hidden = false;
 else {
